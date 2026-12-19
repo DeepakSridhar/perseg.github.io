@@ -104,7 +104,7 @@ If you find our work useful, please cite:
 ## 👥 Authors
 
 - **Deepak Sridhar** (UC San Diego) - desridha@ucsd.edu
-- **Leulseged Tesfaye Alemu** ([Affiliation])
+- **Leulseged Tesfaye Alemu** (Qualcomm AI Research)
 - **Jiancheng Lyu** (Qualcomm AI Research)
 - **Dashan Gao** (Qualcomm AI Research)
 - **Nuno Vasconcelos** (UC San Diego)
