@@ -1,109 +1,112 @@
-# Diffusion Meta-Prompting (DMP) - Project Website
+# PerSeg - Project Website
 
-Official project page for "Diffusion Meta-Prompting and Steering for Generalizable Foundation Model Adaptation" (NeurIPS 2026).
+Official project page for "PerSeg: Learning Discriminative Prompts for Mask-free Personalized Segmentation" (ICLR 2027).
+
+PerSeg segments a specific subject (not just *a dog*, but *my dog*) from a single RGB reference image, with no reference mask and no per-identity optimization. It predicts an identity-specific offset to a semantic base prompt for a frozen SAM3.
 
 ## 🌐 Website Setup
 
-This repository contains the source code for the DMP project webpage.
+This repository contains the source code for the PerSeg project webpage.
 
 ### Files Structure
 
 ```
-dmp.github.io/
-├── index.html           # Main webpage
-├── style.css            # Stylesheet
-├── DMP_NeurIPS_2026.pdf # Paper PDF (add this file)
-├── images/              # Figures from the paper
-│   ├── teaser.png
-│   ├── method.png
-│   ├── composite_results.png
-│   ├── hierarchical_results.png
-│   ├── variation_results.png
-│   ├── composition.png
-│   ├── negative_prompting.png
-│   ├── generalization.png
-│   └── README.md        # Guide for extracting images
-└── README.md            # This file
+perseg.github.io/
+├── index.html                              # Main webpage (HTML, CSS and JS in one file)
+├── images/                                 # Figures from the paper
+│   ├── perseg-framework.png
+│   ├── negative-difficulty-composites.png
+│   ├── qual-capture-context.png
+│   ├── qual-dog-composite.png
+│   ├── qual-natural-scenes.png
+│   └── qual-video.png
+└── README.md                               # This file
 ```
 
 ### Setup Instructions
 
-1. **Add the Paper PDF**
-   - Copy your `DMP_NeurIPS_2026.pdf` file to the root directory
+1. **Extract Figures**
+   - Export these figures from the paper and save them in `images/` with the filenames below:
 
-2. **Extract Figures**
-   - Follow the instructions in `images/README.md` to extract figures from the PDF
-   - Save them in the `images/` directory with the correct filenames
+     | File | Paper figure |
+     |------|--------------|
+     | `perseg-framework.png` | Fig. 2: PerSeg framework overview (DPT / Delta / Adapt) |
+     | `negative-difficulty-composites.png` | Fig. 1(a): tote bag negative-difficulty composites |
+     | `qual-capture-context.png` | Fig. 4: reference and target in different capture contexts |
+     | `qual-dog-composite.png` | Fig. 5: PerSegDelta on a held-out dog composite |
+     | `qual-natural-scenes.png` | Fig. 8: natural multi-instance scenes (van, puppies) |
+     | `qual-video.png` | Fig. 3: video examples (ice hockey, pedestrian crossing) |
 
-3. **Test Locally**
+   - Fig. 1(b), the negative-difficulty sweep, does not need an image: the page draws it as an inline SVG chart from Table 5.
+
+2. **Test Locally**
    - Open `index.html` in a web browser to preview the site
    - Check that all images load correctly
 
-4. **Deploy to GitHub Pages**
+3. **Deploy to GitHub Pages**
    ```bash
    git add .
-   git commit -m "Initial website setup"
+   git commit -m "Initial PerSeg website"
    git push origin main
    ```
    - Go to your repository Settings → Pages
    - Set source to "main" branch
-   - Your site will be live at: `https://[username].github.io/dmp.github.io/`
+   - Your site will be live at: `https://[username].github.io/perseg.github.io/`
+
+### Before Publishing
+
+Search `index.html` for `TODO` and `class="todo"`. Remaining placeholders:
+- Affiliation of Leulseged Tesfaye Alemu (superscript ²)
+- Code repository link (the button currently shows "Code (coming soon)")
 
 ### Customization
 
-- **Colors**: Edit the gradient in `style.css` (search for `#667eea` and `#764ba2`)
+- **Colors**: Edit the CSS variables in the `:root` block at the top of `index.html` (e.g. `--accent: #0f6e5c` for the teal accent, `--paper` for the background)
+- **Fonts**: Fraunces (headings), IBM Plex Sans (body) and IBM Plex Mono (labels), loaded from Google Fonts in the `<head>`
+- **Sweep chart**: The negative-difficulty chart is an inline SVG. To change a value, update its point using `y = 290 − 2.6 × mIoU` (x positions are 100, 260, 420, 580 for the four tiers)
+- **Tables**: Best values per column use `class="n best"`; PerSeg rows use `class="ours"`
 - **Content**: Modify `index.html` to add or remove sections
-- **Add more figures**: Simply add images to the `images/` folder and reference them in the HTML
 
 ### Features
 
+✅ Single self-contained HTML file
 ✅ Responsive design (mobile-friendly)
-✅ Clean academic layout
-✅ Smooth scrolling navigation
-✅ Comparison tables
-✅ Citation section with BibTeX
-✅ Links to paper, code, and supplementary materials
-✅ Professional color scheme
+✅ Sticky section navigation with smooth scrolling
+✅ TL;DR card and headline result stats
+✅ Mask-based vs. mask-free setting comparison
+✅ Step-by-step method pipeline (PerSeg-DPT → PerSegDelta → PerSeg-Adapt)
+✅ Negative-difficulty sweep chart (inline SVG)
+✅ Results tables for composite and standard segmentation, ablations, ILIAS retrieval and video
+✅ Limitations and responsible-use section
+✅ BibTeX with a one-click copy button
 
 ### Dependencies
 
 The website uses:
-- Font Awesome 6.0 (for icons) - loaded from CDN
-- Pure HTML/CSS - no JavaScript required
+- Google Fonts (Fraunces, IBM Plex Sans, IBM Plex Mono), loaded from CDN
+- A few lines of JavaScript for the BibTeX copy button only
 - No build process needed
-
-### Browser Compatibility
-
-Tested and working on:
-- Chrome 90+
-- Firefox 88+
-- Safari 14+
-- Edge 90+
 
 ## 📝 Citation
 
-If you use this template or find our work useful, please cite:
+If you find our work useful, please cite:
 
 ```bibtex
-@inproceedings{sridhar2026dmp,
-  title={Diffusion Meta-Prompting and Steering for Generalizable Foundation Model Adaptation},
-  author={Sridhar, Deepak and Li, Yi and Bhardwaj, Kartikeya and Liu, Shuangjun and Jing, Taotao and Li, Yuan and Zhang, Shuai and Lyu, Jiancheng and Gao, Dashan and Vasconcelos, Nuno},
-  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
-  year={2026}
+@inproceedings{sridhar2027perseg,
+  title     = {PerSeg: Learning Discriminative Prompts for Mask-free Personalized Segmentation},
+  author    = {Sridhar, Deepak and Alemu, Leulseged Tesfaye and Lyu, Jiancheng and Gao, Dashan and Vasconcelos, Nuno},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027},
+  url       = {https://openreview.net/forum?id=kXfSP8LLOs}
 }
 ```
 
 ## 👥 Authors
 
 - **Deepak Sridhar** (UC San Diego) - desridha@ucsd.edu
-- **Yi Li** (Qualcomm Technologies)
-- **Kartikeya Bhardwaj** (Qualcomm Technologies)
-- **Shuangjun Liu** (Qualcomm Technologies)
-- **Taotao Jing** (Qualcomm Technologies)
-- **Yuan Li** (Qualcomm Technologies)
-- **Shuai Zhang** (Qualcomm Technologies)
-- **Jiancheng Lyu** (Qualcomm Technologies)
-- **Dashan Gao** (Qualcomm Technologies)
+- **Leulseged Tesfaye Alemu** ([Affiliation])
+- **Jiancheng Lyu** (Qualcomm AI Research)
+- **Dashan Gao** (Qualcomm AI Research)
 - **Nuno Vasconcelos** (UC San Diego)
 
 ## 📄 License
@@ -112,10 +115,11 @@ This project page template is available under MIT License. Feel free to use and 
 
 ## 🔗 Links
 
-- Paper: [DMP_NeurIPS_2026.pdf](DMP_NeurIPS_2026.pdf)
+- Paper: [OpenReview PDF](https://openreview.net/pdf?id=kXfSP8LLOs)
+- OpenReview: https://openreview.net/forum?id=kXfSP8LLOs
 - Code: Coming soon!
-- Project Page: https://[your-username].github.io/dmp.github.io/
+- Project Page: https://[your-username].github.io/perseg.github.io/
 
 ---
 
-© 2026 Deepak Sridhar. All rights reserved.
+© 2027 Deepak Sridhar. All rights reserved.

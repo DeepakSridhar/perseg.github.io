@@ -1,274 +1,603 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diffusion Meta-Prompting (DMP) - NeurIPS 2026</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PerSeg: Learning Discriminative Prompts for Mask-free Personalized Segmentation · ICLR 2027</title>
+  <meta name="description" content="PerSeg predicts identity-discriminative prompts for a frozen SAM3 from a single RGB reference image, with no reference mask and no per-identity optimization. ICLR 2027.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --ink: #1d1b18;
+      --muted: #6b655c;
+      --rule: #ddd6c9;
+      --accent: #0f6e5c;
+      --accent-soft: #e3efe9;
+      --warn: #b4472b;
+      --warn-soft: #f6e4dd;
+      --gold: #b9832a;
+      --card: #fffdf9;
+      --todo: #fff3a8;
+      --maxw: 1080px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.65 "IBM Plex Sans", system-ui, sans-serif; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    img { max-width: 100%; display: block; }
+    .todo { background: var(--todo); padding: 0 .25em; border-radius: 3px; }
+    .m { font-family: "IBM Plex Mono", monospace; font-size: .92em; }
+
+    /* ---------- Nav ---------- */
+    nav { position: sticky; top: 0; z-index: 10; background: rgba(247,244,238,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule); }
+    nav .inner { max-width: var(--maxw); margin: 0 auto; padding: .7rem 1.5rem; display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+    nav .brand { font-family: "Fraunces", serif; font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+    nav .brand span { color: var(--accent); }
+    nav ul { list-style: none; margin: 0 0 0 auto; padding: 0; display: flex; gap: 1.2rem; flex-wrap: wrap; }
+    nav ul a { color: var(--muted); text-decoration: none; font-size: .92rem; font-weight: 500; }
+    nav ul a:hover { color: var(--accent); }
+
+    main { max-width: var(--maxw); margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+    /* ---------- Hero ---------- */
+    .hero { display: grid; grid-template-columns: 1.6fr 1fr; gap: 3rem; padding: 4rem 0 3rem; border-bottom: 1px solid var(--rule); }
+    .venue { display: inline-block; font-family: "IBM Plex Mono", monospace; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); padding: .2rem .6rem; border-radius: 2px; }
+    h1 { font-family: "Fraunces", serif; font-weight: 700; font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.12; margin: 1rem 0 .6rem; letter-spacing: -.01em; }
+    h1 .name { color: var(--accent); }
+    .subtitle { font-family: "Fraunces", serif; font-size: 1.3rem; color: var(--muted); margin: 0 0 1.6rem; }
+    .authors a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--rule); }
+    .authors a:hover { color: var(--accent); border-color: var(--accent); }
+    .affil { color: var(--muted); font-size: .92rem; margin: 0 0 1.8rem; }
+    .actions { display: flex; gap: .7rem; flex-wrap: wrap; }
+    .actions a { text-decoration: none; font-weight: 500; font-size: .95rem; padding: .55rem 1.1rem; border-radius: 2px; border: 1.5px solid var(--ink); color: var(--ink); transition: background .15s, color .15s; }
+    .actions a.primary { background: var(--ink); color: var(--paper); }
+    .actions a:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .actions a.soon { border-style: dashed; color: var(--muted); border-color: var(--muted); pointer-events: none; }
+    .tldr { align-self: end; background: var(--card); border-left: 4px solid var(--accent); padding: 1.4rem 1.5rem; box-shadow: 0 1px 0 var(--rule); }
+    .tldr h2 { font-family: "IBM Plex Mono", monospace; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 .6rem; }
+    .tldr p { margin: 0; font-size: 1rem; }
+
+    /* ---------- Sections ---------- */
+    section { padding: 3.5rem 0 0; }
+    .eyebrow { font-family: "IBM Plex Mono", monospace; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0; }
+    h2.title { font-family: "Fraunces", serif; font-weight: 600; font-size: 2rem; margin: .2rem 0 1.2rem; }
+    h3 { font-family: "Fraunces", serif; font-weight: 600; font-size: 1.25rem; margin: 2.2rem 0 .6rem; }
+    .lede { max-width: 72ch; }
+    figure { margin: 1.5rem 0; }
+    figure img { width: 100%; border: 1px solid var(--rule); background: var(--card); }
+    figcaption { font-size: .9rem; color: var(--muted); margin-top: .6rem; max-width: 80ch; }
+    figcaption b { color: var(--ink); }
+
+    /* ---------- Headline stats ---------- */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 2.5rem 0 0; }
+    .stat { padding: 1.2rem; background: var(--ink); color: var(--paper); }
+    .stat .v { font-family: "Fraunces", serif; font-size: 2.2rem; font-weight: 700; line-height: 1.1; }
+    .stat .v small { font-size: 1rem; font-weight: 400; opacity: .7; }
+    .stat .l { font-size: .88rem; opacity: .8; margin-top: .3rem; }
+
+    /* ---------- Setting ---------- */
+    .versus { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1rem; }
+    .vcard { padding: 1.5rem; background: var(--card); border: 1px solid var(--rule); }
+    .vcard .tag { font-family: "IBM Plex Mono", monospace; font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; padding: .15rem .5rem; border-radius: 2px; }
+    .vcard.old .tag { background: var(--warn-soft); color: var(--warn); }
+    .vcard.new { border-color: var(--accent); }
+    .vcard.new .tag { background: var(--accent-soft); color: var(--accent); }
+    .vcard h3 { margin-top: .8rem; }
+    .vcard ul { margin: .4rem 0 0; padding-left: 1.1rem; }
+    .vcard li { margin-bottom: .35rem; }
+
+    /* ---------- Contributions ---------- */
+    .contrib { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; counter-reset: c; }
+    .contrib div { counter-increment: c; padding: 1.2rem 1.2rem 1.3rem; border-top: 3px solid var(--ink); background: var(--card); }
+    .contrib div::before { content: "0" counter(c); font-family: "IBM Plex Mono", monospace; color: var(--accent); font-size: .9rem; }
+    .contrib h4 { font-family: "Fraunces", serif; font-size: 1.1rem; margin: .3rem 0 .4rem; }
+    .contrib p { margin: 0; font-size: .95rem; color: #3b3732; }
+
+    /* ---------- Method ---------- */
+    .equation { background: var(--card); border: 1px solid var(--rule); padding: 1.4rem 1.5rem; margin: 1.2rem 0; display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: center; }
+    .equation .eq { font-family: "Fraunces", serif; font-size: 1.6rem; white-space: nowrap; }
+    .equation .eq .base { color: var(--muted); }
+    .equation .eq .delta { color: var(--accent); font-weight: 700; }
+    .equation p { margin: 0; font-size: .95rem; }
+    .pipeline { list-style: none; padding: 0; margin: 1.5rem 0 0; }
+    .pipeline li { display: grid; grid-template-columns: 3.2rem 1fr; gap: 1rem; padding: 1.4rem 0; border-top: 1px solid var(--rule); }
+    .pipeline li:last-child { border-bottom: 1px solid var(--rule); }
+    .pipeline .num { font-family: "Fraunces", serif; font-size: 1.8rem; font-weight: 700; color: var(--accent); line-height: 1; }
+    .pipeline h4 { margin: 0 0 .1rem; font-size: 1.1rem; }
+    .pipeline .role { font-family: "IBM Plex Mono", monospace; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 .5rem; }
+    .pipeline p { margin: 0 0 .5rem; color: #3b3732; }
+    .pipeline ul { margin: 0; padding-left: 1.1rem; color: #3b3732; font-size: .95rem; }
+    .pipeline ul li { display: list-item; padding: 0; border: 0; margin-bottom: .25rem; }
+
+    /* ---------- Benchmark tiers ---------- */
+    .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: 1.2rem 0; }
+    .tier { padding: 1rem; background: var(--card); border: 1px solid var(--rule); position: relative; }
+    .tier::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; background: var(--warn); }
+    .tier:nth-child(1)::after { width: 25%; } .tier:nth-child(2)::after { width: 50%; }
+    .tier:nth-child(3)::after { width: 75%; } .tier:nth-child(4)::after { width: 100%; }
+    .tier .k { font-family: "IBM Plex Mono", monospace; font-size: .75rem; color: var(--muted); }
+    .tier h4 { margin: .2rem 0 .3rem; font-size: 1rem; }
+    .tier p { margin: 0; font-size: .88rem; color: #3b3732; }
+
+    /* ---------- Chart ---------- */
+    .chart { background: var(--card); border: 1px solid var(--rule); padding: 1.2rem 1rem .8rem; }
+    .chart svg { width: 100%; height: auto; display: block; }
+    .legend { display: flex; flex-wrap: wrap; gap: .5rem 1.3rem; font-size: .85rem; padding: .4rem .5rem 0; }
+    .legend span { display: inline-flex; align-items: center; gap: .45rem; }
+    .legend i { display: inline-block; width: 22px; height: 0; border-top-width: 3px; border-top-style: solid; }
+
+    /* ---------- Tables ---------- */
+    .table-wrap { overflow-x: auto; margin: .8rem 0; }
+    table { width: 100%; border-collapse: collapse; font-size: .93rem; background: var(--card); }
+    th, td { padding: .6rem .8rem; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+    th { font-family: "IBM Plex Mono", monospace; font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-bottom: 2px solid var(--ink); }
+    thead tr.span th { border-bottom: 1px solid var(--rule); text-align: center; color: var(--ink); }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+    td.best { font-weight: 700; }
+    tr.ours td { background: var(--accent-soft); }
+    tr.ours td:first-child { font-weight: 600; }
+    tr.ceiling td { color: var(--muted); font-style: italic; }
+    .note { font-size: .88rem; color: var(--muted); margin: .3rem 0 0; max-width: 80ch; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .yes { color: var(--accent); font-weight: 600; } .no { color: var(--muted); }
+
+    /* ---------- Geometry callouts ---------- */
+    .callouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .callouts div { padding: 1.1rem 1.2rem; border-left: 3px solid var(--gold); background: var(--card); }
+    .callouts .v { font-family: "Fraunces", serif; font-size: 1.6rem; font-weight: 700; }
+    .callouts p { margin: .2rem 0 0; font-size: .92rem; color: #3b3732; }
+
+    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; }
+    .limits { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .limits div { padding: 1.3rem 1.4rem; background: var(--card); border: 1px solid var(--rule); }
+    .limits h4 { font-family: "Fraunces", serif; margin: 0 0 .4rem; font-size: 1.05rem; }
+    .limits p { margin: 0; font-size: .95rem; color: #3b3732; }
+
+    /* ---------- BibTeX ---------- */
+    .bib { position: relative; }
+    .bib pre { background: var(--ink); color: #e9e4da; padding: 1.4rem 1.5rem; overflow-x: auto; font: .85rem/1.6 "IBM Plex Mono", monospace; margin: 0; }
+    .bib button { position: absolute; top: .7rem; right: .7rem; cursor: pointer; font: 500 .8rem "IBM Plex Sans", sans-serif; padding: .35rem .8rem; background: var(--paper); color: var(--ink); border: 0; border-radius: 2px; }
+
+    footer { border-top: 1px solid var(--rule); margin-top: 4rem; padding: 1.5rem; text-align: center; font-size: .85rem; color: var(--muted); }
+
+    @media (max-width: 820px) {
+      .hero, .versus, .two-col, .limits, .equation { grid-template-columns: 1fr; }
+      .tiers { grid-template-columns: 1fr 1fr; }
+      .hero { gap: 2rem; padding-top: 2.5rem; }
+      nav ul { margin-left: 0; }
+      .equation .eq { white-space: normal; }
+    }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <header>
-            <h1 class="title">Diffusion Meta-Prompting and Steering for Generalizable Foundation Model Adaptation</h1>
 
-            <div class="authors">
-                <span>Deepak Sridhar<sup>1</sup></span>
-                <span>Yi Li<sup>2</sup></span>
-                <span>Kartikeya Bhardwaj<sup>2</sup></span>
-                <span>Shuangjun Liu<sup>2</sup></span>
-                <span>Taotao Jing<sup>2</sup></span>
-                <span>Yuan Li<sup>2</sup></span>
-                <span>Shuai Zhang<sup>2</sup></span>
-                <span>Jiancheng Lyu<sup>2</sup></span>
-                <span>Dashan Gao<sup>2</sup></span>
-                <span>Nuno Vasconcelos<sup>1</sup></span>
-            </div>
-
-            <div class="affiliations">
-                <p><sup>1</sup>University of California, San Diego &nbsp;&nbsp; <sup>2</sup>Qualcomm AI Research</p>
-            </div>
-
-            <div class="conference">
-                <p><strong>NeurIPS 2026</strong></p>
-            </div>
-
-            <div class="links">
-                <a href="DMP_NeurIPS_2026.pdf" class="btn"><i class="fas fa-file-pdf"></i> Paper</a>
-                <a href="https://github.com/DeepakSridhar/dmp" class="btn"><i class="fab fa-github"></i> Code</a>
-                <a href="https://youtu.be/RVJwp0u2fic" class="btn" target="_blank" rel="noopener noreferrer"><i class="fab fa-youtube"></i> YouTube Video</a>
-                <a href="#citation" class="btn"><i class="fas fa-quote-right"></i> Citation</a>
-            </div>
-        </header>
-
-        <!-- Teaser Figure -->
-        <section class="teaser">
-            <img src="images/teaser-figure.png" alt="DMP Overview" class="teaser-img">
-            <p class="caption"><strong>Figure 1:</strong> DMP versus existing approaches. DMP provides a natural language interface for foundation model adaptation, eliminating large prompt repositories while offering better generalization and composition with minimal runtime overhead.</p>
-        </section>
-
-        <!-- Abstract -->
-        <section id="abstract">
-            <h2>Abstract</h2>
-            <p>
-                Prompt learning is a popular parameter-efficient method for adapting foundation models, but learned prompts are typically task-specific and fail to generalize to new classes, domains, or compositions of tasks. In this paper, we introduce a <strong>Diffusion Meta-Prompt (DMP)</strong> model, a framework that models the distribution of learned prompts using diffusion models. DMP is trained only on a repository of previously learned prompts to synthesize new prompts conditioned on natural language task descriptions, without access to the task data.
-            </p>
-            <p>
-                To improve sampling stability, we introduce a test-time steering strategy for DMP, which uses the best training-selected prompt in the repository as a latent anchor during diffusion sampling, without retraining the DMP or accessing test classes. DMP improves generalization across classification, retrieval and text-to-image generation tasks, supports concept composition and negative prompting without explicit training.
-            </p>
-            <p>
-                <strong>Key Results:</strong> DMP reduces storage and inference costs by over 90% compared to prompt retrieval methods. For composite classification, DMP achieves up to 2.0% average gain over prior meta-learning methods across 55 pairs of datasets with gains as high as 8.5% on specific pairs. DMP also enhances cross-task generalization with ~2-9% improvement for hierarchical classification tasks.
-            </p>
-        </section>
-
-        <!-- Key Contributions -->
-        <section id="contributions">
-            <h2>Key Contributions</h2>
-            <ul>
-                <li><strong>Diffusion Meta-Prompting Framework:</strong> A meta-learning approach that treats learned prompts as samples from a shared distribution, learned with diffusion models. Unlike existing methods, DMP is trained once on a prompt repository and synthesizes new task-specific prompts without access to task data or losses.</li>
-
-                <li><strong>Test-Time Steering:</strong> A novel steering mechanism that produces prompts with better generalization (up to 2.0%) without additional training, using training-selected anchors to guide diffusion sampling.</li>
-
-                <li><strong>Theoretical Guarantee:</strong> We provide a bound on the expected task loss of prompts sampled from a DMP in terms of the empirical loss of the prompt repository and the denoising error.</li>
-
-                <li><strong>State-of-the-Art Results:</strong> Extensive experiments show DMP improves generalization in challenging regimes including cross-task and composite classification (up to 2.0% gains), while reducing storage and inference costs by over 90%.</li>
-
-                <li><strong>Representation-Agnostic:</strong> DMP applies beyond prompts to foundation-model representations, demonstrated through sparse multi-view retrieval experiments (+3.44 mAP improvement).</li>
-            </ul>
-        </section>
-
-        <!-- Method Overview -->
-        <section id="method">
-            <h2>Method</h2>
-            <div class="method-content">
-                <img src="images/dmp-arch.png" alt="DMP Framework" class="method-img">
-                <p class="caption"><strong>Figure 2:</strong> DMP framework for Text-to-Prompt synthesis (left) and Prompt Variation synthesis (right).</p>
-
-                <h3>Diffusion Meta-Prompting</h3>
-                <p>
-                    DMP models the distribution of learned prompts using diffusion models. Given a repository of prompts learned via standard prompt learning techniques, DMP trains a conditional generator p<sub>θ</sub>(x | y) that synthesizes new prompts conditioned on natural language task descriptions.
-                </p>
-
-                <h3>Test-Time Steering</h3>
-                <p>
-                    To improve sampling stability, we introduce a steering mechanism that biases diffusion sampling toward high-performing prompts. For each dataset, we select the prompt with highest training accuracy as an anchor. During sampling, the predicted clean prompt is interpolated with this anchor at each denoising step, stabilizing generation without requiring test data access.
-                </p>
-
-                <h3>Concept Composition</h3>
-                <p>
-                    By framing diffusion models as Energy Based Models, DMP enables task composition through classifier-free guidance. Multiple concepts can be combined by averaging noise predictions, allowing for flexible prompt combinations at inference time.
-                </p>
-            </div>
-        </section>
-
-        <!-- Results -->
-        <section id="results">
-            <h2>Results</h2>
-
-            <h3>Composite Classification</h3>
-            <div class="results-grid">
-                <div class="result-item">
-                    <img src="images/composite_results.png" alt="Composite Classification Results">
-                    <p class="caption">DMP achieves +4.4% average gain over CoOp across 55 dataset pairs, with improvements of +4.3% on base classes and +5.7% on novel classes.</p>
-                </div>
-            </div>
-
-            <h3>Hierarchical Classification</h3>
-            <div class="results-grid">
-                <div class="result-item">
-                    <img src="images/hierarchical_results.png" alt="Hierarchical Classification">
-                    <p class="caption">DMP prompts generalize better than BPL with ~2-9% accuracy gains for cross-task generalization on taxonomic classification.</p>
-                </div>
-            </div>
-
-            <h3>Variation Synthesis</h3>
-            <div class="results-grid">
-                <div class="result-item">
-                    <img src="images/variation_results.png" alt="Variation Synthesis">
-                    <p class="caption">DMPVariation demonstrates superior robustness and generalization compared to Textual Inversion, effectively adapting to diverse contexts while preserving subject identity.</p>
-                </div>
-            </div>
-
-            <h3>Efficiency Comparison</h3>
-            <table class="results-table">
-                <thead>
-                    <tr>
-                        <th>Method</th>
-                        <th>Memory (GB) ↓</th>
-                        <th>Time (s) ↓</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Stylus (Retrieval)</td>
-                        <td>1.30</td>
-                        <td>12.1</td>
-                    </tr>
-                    <tr class="highlight">
-                        <td><strong>DMP (Ours)</strong></td>
-                        <td><strong>0.12</strong></td>
-                        <td><strong>1.0</strong></td>
-                    </tr>
-                    <tr>
-                        <td>Improvement</td>
-                        <td>91% ↓</td>
-                        <td>92% ↓</td>
-                    </tr>
-                </tbody>
-            </table>
-        </section>
-
-        <!-- Qualitative Results -->
-        <section id="qualitative">
-            <h2>Qualitative Results</h2>
-
-            <h3>Concept Composition</h3>
-            <div class="gallery">
-                <img src="images/composition.png" alt="Concept Composition">
-                <p class="caption">DMP enables seamless composition of multiple concepts (e.g., identity + attributes) without explicit training.</p>
-            </div>
-
-            <h3>Negative Prompting</h3>
-            <div class="gallery">
-                <img src="images/negative_prompting.png" alt="Negative Prompting">
-                <p class="caption">DMP supports negative prompting, generating images with attributes opposing specified concepts.</p>
-            </div>
-
-            <h3>Cross-Context Generalization</h3>
-            <div class="gallery">
-                <img src="images/generalization.png" alt="Generalization">
-                <p class="caption">DMPVariation prompts generalize to diverse contexts while Textual Inversion tends to overfit.</p>
-            </div>
-        </section>
-
-        <!-- Comparison Table -->
-        <section id="comparison">
-            <h2>Comparison with Prior Work</h2>
-            <table class="comparison-table">
-                <thead>
-                    <tr>
-                        <th>Method</th>
-                        <th>Task Data/Loss Free</th>
-                        <th>Supports Multiple Tasks</th>
-                        <th>Learns across Tasks</th>
-                        <th>Core Idea</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Bayesian Prompt Learning (BPL)</td>
-                        <td>✗</td>
-                        <td>✗</td>
-                        <td>✗</td>
-                        <td>Bayesian uncertainty modeling</td>
-                    </tr>
-                    <tr>
-                        <td>ProMetaR</td>
-                        <td>✗</td>
-                        <td>✓</td>
-                        <td>✓</td>
-                        <td>Meta-regularization; requires training data</td>
-                    </tr>
-                    <tr>
-                        <td>GRAM</td>
-                        <td>✗</td>
-                        <td>✓</td>
-                        <td>✗</td>
-                        <td>Meta-learned prompt init + gradient regulator</td>
-                    </tr>
-                    <tr>
-                        <td>PRewrite</td>
-                        <td>✗</td>
-                        <td>✓</td>
-                        <td>✗</td>
-                        <td>LLM-based prompt rewriter with RL</td>
-                    </tr>
-                    <tr class="highlight">
-                        <td><strong>DMP (Ours)</strong></td>
-                        <td><strong>✓</strong></td>
-                        <td><strong>✓</strong></td>
-                        <td><strong>✓</strong></td>
-                        <td><strong>Learns prompt distribution; one-shot sampling, composition, negative prompts</strong></td>
-                    </tr>
-                </tbody>
-            </table>
-        </section>
-
-        <!-- Citation -->
-        <section id="citation">
-            <h2>Citation</h2>
-            <pre><code>@inproceedings{sridhar2026dmp,
-  title={Diffusion Meta-Prompting and Steering for Generalizable Foundation Model Adaptation},
-  author={Sridhar, Deepak and Li, Yi and Bhardwaj, Kartikeya and Liu, Shuangjun and Jing, Taotao and Li, Yuan and Zhang, Shuai and Lyu, Jiancheng and Gao, Dashan and Vasconcelos, Nuno},
-  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
-  year={2026}
-}</code></pre>
-        </section>
-
-        <!-- Code Section -->
-        <!-- <section id="code">
-            <h2>Code & Models</h2>
-            <p>Code and trained models will be released publicly. Stay tuned!</p>
-            <div class="code-placeholder">
-                <i class="fab fa-github" style="font-size: 48px; color: #888;"></i>
-                <p>Coming Soon</p>
-            </div>
-        </section> -->
-
-        <!-- Acknowledgements -->
-        <section id="acknowledgements">
-            <h2>Acknowledgements</h2>
-            <p>
-                This work was supported by Qualcomm Innovation Fellowship 2025. We thank the NeurIPS reviewers for their valuable feedback.
-            </p>
-        </section>
-
-        <!-- Footer -->
-        <footer>
-            <p>&copy; 2026 Deepak Sridhar. All rights reserved.</p>
-            <p>Contact: desridha@ucsd.edu</p>
-        </footer>
+  <nav>
+    <div class="inner">
+      <a href="#top" class="brand">Per<span>Seg</span></a>
+      <ul>
+        <li><a href="#abstract">Abstract</a></li>
+        <li><a href="#method">Method</a></li>
+        <li><a href="#benchmark">Benchmark</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#qualitative">Examples</a></li>
+        <li><a href="#citation">BibTeX</a></li>
+      </ul>
     </div>
+  </nav>
+
+  <main id="top">
+
+    <!-- ================= HERO ================= -->
+    <header class="hero">
+      <div>
+        <span class="venue">ICLR 2027</span>
+        <h1><span class="name">PerSeg</span>: Learning Discriminative Prompts for Mask-free Personalized Segmentation</h1>
+        <p class="subtitle">Not just <em>a dog</em>, but <em>my dog</em>, segmented from a single RGB reference, with no mask and no per-identity optimization.</p>
+
+        <p class="authors">
+            <span><a href="https://openreview.net/profile?id=~Deepak_Sridhar1" target="_blank" rel="noopener noreferrer">Deepak Sridhar</a><sup>1</sup></span>
+            <span><a href="https://openreview.net/profile?id=~Leulseged_Tesfaye_Alemu3" target="_blank" rel="noopener noreferrer">Leulseged Tesfaye Alemu</a><sup>2</sup></span>
+            <span><a href="https://openreview.net/profile?id=~Jiancheng_Lyu1" target="_blank" rel="noopener noreferrer">Jiancheng Lyu</a><sup>2</sup></span>
+            <span><a href="https://openreview.net/profile?id=~Dashan_Gao3" target="_blank" rel="noopener noreferrer">Dashan Gao</a><sup>2</sup></span>
+            <span><a href="https://openreview.net/profile?id=~Nuno_Vasconcelos1" target="_blank" rel="noopener noreferrer">Nuno Vasconcelos</a><sup>1</sup></span>
+        </p>
+        <p class="affil"><sup>1</sup>University of California, San Diego &nbsp;&nbsp; <sup>2</sup>Qualcomm AI Research</p>
+        <div class="actions">
+          <a class="primary" href="https://openreview.net/pdf?id=kXfSP8LLOs" target="_blank" rel="noopener noreferrer">Paper (PDF)</a>
+          <a href="https://openreview.net/forum?id=kXfSP8LLOs" target="_blank" rel="noopener noreferrer">OpenReview</a>
+          <!-- TODO: replace with the repository URL once released, and remove class="soon" -->
+          <a href="#" class="soon">Code (coming soon)</a>
+          <a href="#citation">BibTeX</a>
+        </div>
+      </div>
+
+      <aside class="tldr">
+        <h2>TL;DR</h2>
+        <p>Semantic prompts find <em>a mug</em>; personalization needs <em>my mug</em>. PerSeg writes a personalized prompt as a <strong>semantic base prompt plus an identity offset</strong>. It learns that offset against same-class hard negatives, then predicts it for unseen subjects from one RGB image in a single forward pass.</p>
+      </aside>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="v">39.8 → 75.8 <small>mIoU</small></div><div class="l">Near-identity distractors: negative-aware PerSeg-DPT vs. standard prompt tuning</div></div>
+      <div class="stat"><div class="v">+15.3 <small>mIoU</small></div><div class="l">PerSegDelta over the best mask-assisted method on PODS composites, without a mask</div></div>
+      <div class="stat"><div class="v">64.9 <small>mAP</small></div><div class="l">ILIAS personalized retrieval with predicted prompt embeddings</div></div>
+      <div class="stat"><div class="v">+2.4 <small>Dice</small></div><div class="l">PerSeg-Adapt over static PerSegDelta on held-out YouTube-VOS</div></div>
+    </div>
+
+    <!-- ================= ABSTRACT ================= -->
+    <section id="abstract">
+      <p class="eyebrow">Abstract</p>
+      <h2 class="title">Overview</h2>
+      <div class="lede">
+        <p>Prompt spaces in foundation models support semantic generalization, but can be insufficient for personalization, where a particular subject must be distinguished from visually similar instances of the same category. In this work, we study <strong>mask-free one-shot personalized segmentation</strong>: given a single RGB reference image of an unseen subject, without a reference mask or per-identity optimization, the goal is to segment that subject in a query image or video.</p>
+        <p>We introduce PerSeg, a framework that predicts personalized prompts from visual evidence while explicitly addressing fine-grained negative distractors. First, <strong>PerSeg-DPT</strong> learns a personalized prompt teacher using positive supervision together with hard negatives, including same-class distractors. Second, <strong>PerSegDelta</strong> amortizes this teacher by predicting an identity-specific offset from a semantic base prompt directly from the RGB reference image, enabling feed-forward personalization of unseen subjects. Third, <strong>PerSeg-Adapt</strong> predicts similarity-gated prompt updates to accommodate target appearance changes over time in video.</p>
+        <p>To systematically evaluate identity discrimination, we introduce the PODS/DreamBooth composite benchmark, a controlled 2×2 protocol in which the target remains fixed while distractors progress from different-category instances to visually similar and near-identity subjects. On near-identity distractors, negative-aware PerSeg-DPT improves mIoU from 39.8% to 75.8% over standard prompt tuning, while mask-free PerSegDelta achieves 70.4%, approaching the teacher ceiling. PerSegDelta further obtains gains of 15.3/1.9 points over the previous best method on the PODS and DreamBooth composite datasets. On ILIAS personalized retrieval, its prompt embeddings achieve a best mAP of 64.9, outperforming class-only and DINOv2 baselines. In video, PerSeg-Adapt improves performance by 2.4 points over PerSegDelta on held-out YouTube-VOS validation. These results show that personalized prompts for unseen subjects can be predicted from a single RGB reference, and that effective personalization depends on explicit supervision against hard negatives.</p>
+      </div>
+    </section>
+
+    <!-- ================= SETTING ================= -->
+    <section id="setting">
+      <p class="eyebrow">Problem setting</p>
+      <h2 class="title">From mask-based to mask-free personalization</h2>
+      <div class="versus">
+        <div class="vcard old">
+          <span class="tag">Prior work</span>
+          <h3>Reference image + mask</h3>
+          <ul>
+            <li>PerSAM, Matcher, GF-SAM, PDM and FoundYou match a reference <em>image–mask pair</em> to the query, then prompt SAM to segment.</li>
+            <li>Conventional evaluation uses mostly easy negatives, which can hide failures on same-class look-alikes.</li>
+            <li>A mask localizes the target but does not by itself resolve identity: on distractor composites, mask-conditioned methods fall far behind.</li>
+          </ul>
+        </div>
+        <div class="vcard new">
+          <span class="tag">PerSeg</span>
+          <h3>One RGB reference, nothing else</h3>
+          <ul>
+            <li>No reference mask, no spatial annotation, no test-time optimization: one forward pass yields the personalized prompt.</li>
+            <li>The prompt is a <strong>semantic base</strong> (generalizes to new subjects) plus an <strong>identity offset</strong> (rejects nearby distractors).</li>
+            <li>Offsets are learned against <strong>hard negatives</strong> in both image space and prompt space.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CONTRIBUTIONS ================= -->
+    <section id="contributions">
+      <p class="eyebrow">Contributions</p>
+      <h2 class="title">What the paper contributes</h2>
+      <div class="contrib">
+        <div><h4>PerSeg-DPT</h4><p>Discriminative prompts for a frozen SAM3, tuned with hard negatives in image space (same-class distractor images) and prompt space (other same-class instances' prompts), plus an identity classifier.</p></div>
+        <div><h4>PerSegDelta</h4><p>Amortizes the teacher by predicting the identity offset in a low-dimensional subspace of teacher offsets from a single RGB reference, personalizing unseen subjects without a mask.</p></div>
+        <div><h4>PerSeg-Adapt</h4><p>Extends to video with similarity-gated residual prompt updates that follow appearance changes while staying anchored to the target identity.</p></div>
+        <div><h4>Negative-difficulty benchmark</h4><p>Controlled PODS and DreamBooth composites where the target is fixed and distractors progress from different-category to near-identical same-category instances.</p></div>
+      </div>
+    </section>
+
+    <!-- ================= METHOD ================= -->
+    <section id="method">
+      <p class="eyebrow">Method</p>
+      <h2 class="title">How PerSeg works</h2>
+
+      <div class="equation">
+        <div class="eq">p<sup>(s)</sup> = <span class="base">p<sub>base</sub>(c)</span> + <span class="delta">Δ<sup>(s)</sup></span></div>
+        <p>A personalized prompt refines a semantic one. The <strong>base prompt</strong> anchors the subject in the foundation model's concept space, so it transfers to new subjects. The <strong>identity offset</strong> carries the fine-grained cues that separate this subject from other members of its class. All three stages share a frozen SAM3 and the same base prompt.</p>
+      </div>
+
+      <figure>
+        <!-- TODO: export Figure 2 (PerSeg framework overview) from the paper to images/perseg-framework.png -->
+        <img src="images/perseg-framework.png" alt="PerSeg framework: (a) PerSeg-DPT prompt tuning, (b) PerSegDelta image-to-prompt prediction, (c) PerSeg-Adapt online video adaptation">
+        <figcaption><b>Framework.</b> (a) PerSeg-DPT tunes a personalized prompt against a frozen SAM3 with positive supervision and same-category hard negatives. (b) PerSegDelta distills the teacher offset into a feed-forward predictor that maps a mask-free RGB reference to PCA coefficients. (c) PerSeg-Adapt updates those coefficients online in video with a lightweight policy over similarity-gated features.</figcaption>
+      </figure>
+
+      <ol class="pipeline">
+        <li>
+          <span class="num">1</span>
+          <div>
+            <h4>PerSeg-DPT: negative-aware discriminative prompt tuning</h4>
+            <p class="role">Teacher · per training identity</p>
+            <p>Four learnable prompt tokens (1,024-d), initialized from the last four tokens of "photo of a <em>c</em>", are fed through SAM3's text encoder so its language prior regularizes them. All SAM3 weights stay frozen.</p>
+            <ul>
+              <li><strong>Three pair types:</strong> positives (target image, own prompt), image distractors (other same-class instance, own prompt), and prompt distractors (target image, another instance's current prompt).</li>
+              <li><strong>Losses:</strong> BCE + Dice segmentation; a distractor response suppression (DRS) loss that pushes SAM3's matching and presence logits to zero on negatives; and an identity classifier on pooled decoder-query and prompt features.</li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <div>
+            <h4>PerSegDelta: image-to-prompt prediction</h4>
+            <p class="role">Student · feed-forward, mask-free</p>
+            <p>Teacher offsets Δ* = p<sub>DPT</sub> − p<sub>base</sub>(c) are projected onto their top <span class="m">r = 256</span> principal directions. A one-hidden-layer MLP predicts these coefficients from multiscale DINOv2 ViT-B/14 class tokens (blocks 2, 5, 8, 11) of the reference image.</p>
+            <ul>
+              <li>Restricting predictions to the offset subspace is essential: regressing the full 4,096-d offset collapses to 24.9 IoU on unseen subjects, vs. 74.3 with the subspace.</li>
+              <li>At test time a single forward pass builds the prompt; the identity classifier score serves as mask confidence.</li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <span class="num">3</span>
+          <div>
+            <h4>PerSeg-Adapt: dynamic prompting for video</h4>
+            <p class="role">Online · every T = 5 frames</p>
+            <p>A small MLP policy adds a residual to the static coefficients, z<sub>t</sub> = z<sub>0</sub> + δz<sub>t</sub>, using three DINOv2 descriptors: the first-frame reference (identity anchor), a crop around the previous prediction (current appearance) and the full frame (scene context).</p>
+            <ul>
+              <li><strong>Similarity gate:</strong> the crop is refreshed only when its cosine similarity to the reference exceeds 0.6, so tracking failures and look-alikes don't corrupt the update.</li>
+              <li><strong>Objective:</strong> segmentation plus inter-class and intra-class contrastive terms that keep the prompt in its class and closer to its own identity than to same-class rivals.</li>
+            </ul>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ================= BENCHMARK ================= -->
+    <section id="benchmark">
+      <p class="eyebrow">Evaluation protocol</p>
+      <h2 class="title">Controlled negative-difficulty composites</h2>
+      <p class="lede">Each test example is a 2×2 grid: one target crop and three distractor crops, with only the target mask scored. The target stays fixed while the distractors get harder. PODS has 1,050 test composites (70 disjoint identities); DreamBooth has 128 (30 identities).</p>
+      <div class="tiers">
+        <div class="tier"><span class="k">Tier 1</span><h4>Different category</h4><p>Distractors from other classes.</p></div>
+        <div class="tier"><span class="k">Tier 2</span><h4>Same category</h4><p>Other instances of the target's class.</p></div>
+        <div class="tier"><span class="k">Tier 3</span><h4>Visually similar</h4><p>Top 35% most similar same-class identities.</p></div>
+        <div class="tier"><span class="k">Tier 4</span><h4>Near-identity</h4><p>The three nearest same-class identities.</p></div>
+      </div>
+      <figure>
+        <!-- TODO: export Figure 1(a) (tote-bag composites) to images/negative-difficulty-composites.png -->
+        <img src="images/negative-difficulty-composites.png" alt="Four 2x2 PODS composites for a fixed tote bag target, with distractors from different-category to near-identity">
+        <figcaption><b>Example.</b> A held-out tote bag target (red overlay) across the four tiers. Similarity is measured with cosine similarity of 64×64 masked RGB crops.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ================= RESULTS ================= -->
+    <section id="results">
+      <p class="eyebrow">Results</p>
+      <h2 class="title">Quantitative results</h2>
+
+      <h3>Negative-difficulty sweep (PODS)</h3>
+      <p class="lede">As distractors approach the target's identity, category prompting and positive-only prompt tuning collapse, and identity descriptions from Qwen3-VL degrade. PerSegDelta stays close to its teacher, retaining 80.7% of its different-category mIoU on the near-identity tier.</p>
+      <div class="chart">
+        <svg viewBox="0 0 640 330" role="img" aria-label="Line chart of mIoU versus distractor difficulty for five methods">
+          <g font-family="IBM Plex Mono, monospace" font-size="11" fill="#6b655c">
+            <g stroke="#ddd6c9" stroke-width="1">
+              <line x1="70" y1="290" x2="610" y2="290"/><line x1="70" y1="238" x2="610" y2="238"/>
+              <line x1="70" y1="186" x2="610" y2="186"/><line x1="70" y1="134" x2="610" y2="134"/>
+              <line x1="70" y1="82" x2="610" y2="82"/><line x1="70" y1="30" x2="610" y2="30"/>
+            </g>
+            <text x="60" y="294" text-anchor="end">0</text><text x="60" y="242" text-anchor="end">20</text>
+            <text x="60" y="190" text-anchor="end">40</text><text x="60" y="138" text-anchor="end">60</text>
+            <text x="60" y="86" text-anchor="end">80</text><text x="60" y="34" text-anchor="end">100</text>
+            <text x="18" y="165" transform="rotate(-90 18 165)" text-anchor="middle">mIoU (%)</text>
+            <text x="100" y="312" text-anchor="middle">Different cat.</text>
+            <text x="260" y="312" text-anchor="middle">Same cat.</text>
+            <text x="420" y="312" text-anchor="middle">Visually similar</text>
+            <text x="580" y="312" text-anchor="middle">Near-identity</text>
+          </g>
+          <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+            <polyline points="100,86.2 260,229.9 420,228.1 580,234.6" stroke="#9a948a" stroke-width="2" stroke-dasharray="2 5"/>
+            <polyline points="100,78.6 260,187.8 420,189.6 580,186.5" stroke="#b4472b" stroke-width="2.5"/>
+            <polyline points="100,75.8 260,112.4 420,124.4 580,117.1" stroke="#b9832a" stroke-width="2.5"/>
+            <polyline points="100,62.5 260,84.1 420,95.3 580,92.9" stroke="#1d1b18" stroke-width="2" stroke-dasharray="7 5"/>
+            <polyline points="100,63.3 260,96.8 420,108.5 580,107.0" stroke="#0f6e5c" stroke-width="3.5"/>
+          </g>
+          <g fill="#0f6e5c">
+            <circle cx="100" cy="63.3" r="4.5"/><circle cx="260" cy="96.8" r="4.5"/><circle cx="420" cy="108.5" r="4.5"/><circle cx="580" cy="107.0" r="4.5"/>
+          </g>
+          <g font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600">
+            <text x="588" y="111" fill="#0f6e5c">70.4</text>
+            <text x="588" y="89" fill="#1d1b18">75.8</text>
+            <text x="588" y="121" fill="#b9832a">66.5</text>
+            <text x="588" y="190" fill="#b4472b">39.8</text>
+            <text x="588" y="238" fill="#9a948a">21.3</text>
+          </g>
+        </svg>
+        <div class="legend">
+          <span><i style="border-color:#0f6e5c"></i>PerSegDelta (mask-free)</span>
+          <span><i style="border-color:#1d1b18;border-top-style:dashed"></i>PerSeg-DPT (teacher ceiling)</span>
+          <span><i style="border-color:#b9832a"></i>Identity prompt (Qwen3-VL)</span>
+          <span><i style="border-color:#b4472b"></i>Prompt tuning (positives only)</span>
+          <span><i style="border-color:#9a948a;border-top-style:dotted"></i>Category prompt</span>
+        </div>
+      </div>
+      <p class="note">All methods use the SAM3 backbone. Values from Table 5 of the paper.</p>
+
+      <h3>Composite personalized segmentation vs. mask-assisted methods</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr class="span"><th></th><th></th><th colspan="4">PODS</th><th colspan="4">DreamBooth</th></tr>
+            <tr><th>Method</th><th>Ref. mask</th><th class="n">mIoU</th><th class="n">BF1</th><th class="n">Prec.</th><th class="n">Rec.</th><th class="n">mIoU</th><th class="n">BF1</th><th class="n">Prec.</th><th class="n">Rec.</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>GF-SAM</td><td>Yes</td><td class="n">32.6</td><td class="n">28.7</td><td class="n">33.7</td><td class="n best">90.1</td><td class="n">79.6</td><td class="n">44.8</td><td class="n">80.7</td><td class="n best">97.9</td></tr>
+            <tr><td>FoundYou</td><td>Yes</td><td class="n">59.0</td><td class="n">45.0</td><td class="n">62.7</td><td class="n">65.3</td><td class="n">81.6</td><td class="n">51.3</td><td class="n">82.6</td><td class="n">90.0</td></tr>
+            <tr><td>PerSAM</td><td>Yes</td><td class="n">29.8</td><td class="n">22.8</td><td class="n">32.4</td><td class="n">32.0</td><td class="n">41.4</td><td class="n">35.4</td><td class="n">43.5</td><td class="n">47.0</td></tr>
+            <tr><td>PerSAM-F</td><td>Yes</td><td class="n">28.0</td><td class="n">22.2</td><td class="n">29.6</td><td class="n">29.8</td><td class="n">42.7</td><td class="n">37.4</td><td class="n">42.9</td><td class="n">45.1</td></tr>
+            <tr><td>PDM</td><td>Yes</td><td class="n">25.4</td><td class="n">20.8</td><td class="n">26.5</td><td class="n">47.0</td><td class="n">29.5</td><td class="n">19.6</td><td class="n">29.7</td><td class="n">65.3</td></tr>
+            <tr class="ours"><td>PerSegDelta</td><td><strong>No</strong></td><td class="n best">74.3</td><td class="n best">57.5</td><td class="n best">79.9</td><td class="n">75.7</td><td class="n best">83.5</td><td class="n best">75.6</td><td class="n best">85.0</td><td class="n">84.4</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">DreamBooth was used neither to train PerSegDelta nor to estimate its offset subspace, so those results are cross-dataset. GF-SAM's high recall comes with low precision.</p>
+
+      <h3>Standard (non-composite) single-reference segmentation</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr class="span"><th></th><th></th><th colspan="4">PODS</th><th colspan="4">DogFace</th></tr>
+            <tr><th>Method</th><th>Ref. mask</th><th class="n">mIoU</th><th class="n">BF1</th><th class="n">Prec.</th><th class="n">Rec.</th><th class="n">mIoU</th><th class="n">BF1</th><th class="n">Prec.</th><th class="n">Rec.</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>FoundYou</td><td>Yes</td><td class="n">81.8</td><td class="n best">68.2</td><td class="n">87.3</td><td class="n">87.2</td><td class="n">91.9</td><td class="n best">72.3</td><td class="n">95.9</td><td class="n best">95.0</td></tr>
+            <tr><td>PerSAM</td><td>Yes</td><td class="n">26.2</td><td class="n">30.3</td><td class="n">31.4</td><td class="n">29.2</td><td class="n">54.2</td><td class="n">49.3</td><td class="n">60.8</td><td class="n">56.4</td></tr>
+            <tr><td>PerSAM-F</td><td>Yes</td><td class="n">68.5</td><td class="n">55.0</td><td class="n">75.6</td><td class="n">72.0</td><td class="n">87.8</td><td class="n">68.8</td><td class="n">93.1</td><td class="n">89.4</td></tr>
+            <tr><td>PDM</td><td>Yes</td><td class="n">62.2</td><td class="n">61.6</td><td class="n">63.8</td><td class="n">84.4</td><td class="n">75.2</td><td class="n">64.8</td><td class="n">76.5</td><td class="n">89.2</td></tr>
+            <tr class="ours"><td>PerSegDelta</td><td><strong>No</strong></td><td class="n best">86.9</td><td class="n">67.2</td><td class="n best">95.8</td><td class="n best">88.2</td><td class="n best">93.0</td><td class="n">71.4</td><td class="n best">99.5</td><td class="n">93.4</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <h3>Ablation: hard-negative supervision</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>L<sub>DRS</sub></th><th>L<sub>id</sub></th><th>Prompt dist.</th><th class="n">mIoU</th><th class="n">BF1</th></tr></thead>
+              <tbody>
+                <tr><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td class="n">39.26</td><td class="n">34.11</td></tr>
+                <tr><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="n">60.16</td><td class="n">48.08</td></tr>
+                <tr><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td><td class="n">70.28</td><td class="n">57.55</td></tr>
+                <tr class="ours"><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="n best">79.18</td><td class="n best">62.99</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">PODS composites. Image-space and prompt-space negatives are complementary: together they add +39.92 mIoU over plain prompt tuning.</p>
+        </div>
+        <div>
+          <h3>Ablation: offset parameterization</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Predictor output</th><th class="n">Var.</th><th class="n">IoU</th><th class="n">BF1</th></tr></thead>
+              <tbody>
+                <tr class="ceiling"><td>PerSeg-DPT (teacher)</td><td class="n">–</td><td class="n">79.2</td><td class="n">63.0</td></tr>
+                <tr><td>Direct, 4,096-d</td><td class="n">–</td><td class="n">24.9</td><td class="n">22.3</td></tr>
+                <tr><td>PCA, r = 64</td><td class="n">42.2</td><td class="n">66.4</td><td class="n">50.3</td></tr>
+                <tr class="ours"><td>PCA, r = 256</td><td class="n">71.8</td><td class="n best">74.3</td><td class="n best">57.5</td></tr>
+                <tr><td>PCA, r = 512</td><td class="n">82.4</td><td class="n">29.8</td><td class="n">31.4</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">Too small a subspace underfits; too large overfits like direct regression. r = 256 reaches 93.8% of the teacher.</p>
+        </div>
+      </div>
+
+      <h3>Personalized retrieval on ILIAS</h3>
+      <p class="lede">The predicted prompts were never trained for retrieval, yet ranking by cosine similarity of flattened 4,096-d prompts works well. Removing the identity offset drops mAP from 64.9 to 55.0, so the offset carries identity information the class prompt lacks.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Method</th><th class="n">mAP</th><th class="n">MRR</th><th class="n">R@1</th><th class="n">R@5</th><th class="n">R@10</th><th class="n">Med. rank</th></tr></thead>
+          <tbody>
+            <tr><td>DINOv2 ViT-B/14</td><td class="n">27.8</td><td class="n">56.5</td><td class="n">48.5</td><td class="n">65.3</td><td class="n">71.3</td><td class="n">2</td></tr>
+            <tr><td>Qwen3-VL class only</td><td class="n">55.0</td><td class="n">55.1</td><td class="n">46.3</td><td class="n">63.9</td><td class="n">76.2</td><td class="n">2</td></tr>
+            <tr><td>FoundYou</td><td class="n">59.5</td><td class="n best">84.1</td><td class="n best">81.3</td><td class="n best">88.5</td><td class="n">90.8</td><td class="n">1</td></tr>
+            <tr class="ours"><td>Qwen3-VL + PerSegDelta</td><td class="n best">64.9</td><td class="n">77.7</td><td class="n">69.4</td><td class="n">87.7</td><td class="n best">94.0</td><td class="n">1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">1,232 queries, 4,715 gallery images, 1,000 identities. FoundYou, which is trained for retrieval, leads at the top ranks; PerSegDelta ranks the full set of same-identity images more consistently.</p>
+
+      <h3>Video segmentation</h3>
+      <div class="two-col">
+        <div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>YouTube-VOS (held-out)</th><th class="n">Dice</th></tr></thead>
+              <tbody>
+                <tr><td>SAM3 box tracking</td><td class="n">71.2</td></tr>
+                <tr><td>PerSegDelta (static)</td><td class="n">70.0</td></tr>
+                <tr><td>PerSegDelta-updates (naive re-prediction)</td><td class="n">69.1</td></tr>
+                <tr class="ours"><td>PerSeg-Adapt</td><td class="n best">72.4</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">11,292 held-out frames, including crowded multi-instance scenes. Re-predicting from each crop causes drift; the learned policy doesn't.</p>
+        </div>
+        <div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>DAVIS-person</th><th>Reference</th><th class="n">J&amp;F</th></tr></thead>
+              <tbody>
+                <tr><td>FoundYou</td><td>frame-0 mask point</td><td class="n">28.02</td></tr>
+                <tr><td>PerSegDelta</td><td>frame-0 RGB</td><td class="n">60.12</td></tr>
+                <tr class="ours"><td>PerSeg-Adapt</td><td>frame-0 RGB + updates</td><td class="n">60.94</td></tr>
+                <tr class="ceiling"><td>PerSeg-DPT</td><td>learned</td><td class="n">72.54</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">39 sequences, 2,707 frames.</p>
+        </div>
+      </div>
+
+      <h3>The prompt space is structured</h3>
+      <p class="lede">PerSegDelta prompts predicted for 10,177 CelebA identities and 200 CUB species show that the offsets don't just memorize targets: they live in a low-dimensional space whose directions encode reusable attributes.</p>
+      <div class="callouts">
+        <div><div class="v">86.5% / 87.7%</div><p>Prompt variance explained by the first 64 components on CelebA / CUB.</p></div>
+        <div><div class="v">99.6 AUC</div><p>Linear probe for <em>Male</em> on held-out CelebA identities; direction consistency exceeds 98% across attributes.</p></div>
+        <div><div class="v">12.8% → 50.4%</div><p>Prompt arithmetic: adding the <em>Male</em> direction to held-out prompts, measured by the attribute rate among 10 nearest neighbors.</p></div>
+      </div>
+    </section>
+
+    <!-- ================= QUALITATIVE ================= -->
+    <section id="qualitative">
+      <p class="eyebrow">Qualitative results</p>
+      <h2 class="title">Examples</h2>
+      <p class="note" style="margin-bottom:1rem">Ground-truth target masks are green; predictions are blue.</p>
+      <div class="gallery">
+        <figure>
+          <!-- TODO: export Figure 4 to images/qual-capture-context.png -->
+          <img src="images/qual-capture-context.png" alt="PODS composites where reference and target are captured in different contexts">
+          <figcaption><b>Different capture context.</b> References show objects upright on a stand; targets lie flipped on a mat. PerSegDelta finds the target in all four composites (IoU 99.0–99.4); FoundYou with a reference mask and DINOv2 patch reranking pick a distractor.</figcaption>
+        </figure>
+        <figure>
+          <!-- TODO: export Figure 5 to images/qual-dog-composite.png -->
+          <img src="images/qual-dog-composite.png" alt="PerSegDelta on a held-out dog composite">
+          <figcaption><b>Held-out dog.</b> From one unmasked reference, PerSegDelta segments the target (IoU 99.1) and ignores three other dogs, two sharing its reddish-brown coat.</figcaption>
+        </figure>
+        <figure>
+          <!-- TODO: export Figure 8 to images/qual-natural-scenes.png -->
+          <img src="images/qual-natural-scenes.png" alt="PerSegDelta on natural multi-instance scenes: a van among white cars, and one puppy among same-breed puppies">
+          <figcaption><b>Natural scenes.</b> The reference van is segmented among white cars sharing its color; only the puppy whose coat pattern matches the reference is selected among three of the same breed.</figcaption>
+        </figure>
+        <figure>
+          <!-- TODO: export Figure 3 to images/qual-video.png -->
+          <img src="images/qual-video.png" alt="PerSeg-Adapt on ice hockey and pedestrian crossing videos">
+          <figcaption><b>Video.</b> In ice hockey and pedestrian-crossing videos the static prompt drifts off the reference target; PerSeg-Adapt's policy re-anchors to it.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ================= LIMITATIONS ================= -->
+    <section id="limitations">
+      <p class="eyebrow">Limitations &amp; responsible use</p>
+      <h2 class="title">What to keep in mind</h2>
+      <div class="limits">
+        <div><h4>Assumptions</h4><p>PerSegDelta needs no mask but assumes the target dominates the reference image and that its category is known or predictable (e.g., by a VLM). Its reach is bounded by the teacher identities that define the offset subspace.</p></div>
+        <div><h4>Misuse risk</h4><p>Identity-specific segmentation and retrieval could be misused for surveillance or re-identification of people without consent. Code and benchmark scripts will be released under research-only terms with documented intended use.</p></div>
+      </div>
+    </section>
+
+    <!-- ================= CITATION ================= -->
+    <section id="citation">
+      <p class="eyebrow">Citation</p>
+      <h2 class="title">BibTeX</h2>
+      
+      <div class="bib">
+        <button type="button" onclick="copyBib(this)">Copy</button>
+<pre id="bibtex">@inproceedings{sridhar2027perseg,
+    title     = {PerSeg: Learning Discriminative Prompts for Mask-free Personalized Segmentation},
+    author    = {Sridhar, Deepak and Alemu, Leulseged Tesfaye and Lyu, Jiancheng and Gao, Dashan and Vasconcelos, Nuno},
+    booktitle = {International Conference on Learning Representations (ICLR)},
+    year      = {2027},
+    url       = {https://openreview.net/forum?id=kXfSP8LLOs}
+    }</pre>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>&copy; 2027 Deepak Sridhar · Contact: <a href="mailto:desridha@ucsd.edu">desridha@ucsd.edu</a></p>
+  </footer>
+
+  <script>
+    function copyBib(btn) {
+      const text = document.getElementById('bibtex').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied';
+        setTimeout(() => (btn.textContent = 'Copy'), 1500);
+      });
+    }
+  </script>
 </body>
 </html>
